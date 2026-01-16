@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dashboard de Auditorías</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      height: 100%;
+    }
+    
+    body {
+      font-family: 'Aptos Narrow', Aptos, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    
+    .header {
+      background: linear-gradient(90deg, #CE9DD9 0%, #B399D4 100%);
+      color: white;
+      padding: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .header-content {
+      flex: 1;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin: 0;
+    }
+    
+    .header p {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      margin-top: 0.5rem;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+    
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      padding: 0.6rem 1rem;
+      border-radius: 4px;
+      transition: background-color 0.3s ease;
+      font-size: 0.95rem;
+    }
+    
+    .nav-links a:hover {
+      background-color: rgba(255,255,255,0.2);
+    }
+    
+    .nav-links a.active {
+      background-color: rgba(255,255,255,0.3);
+      font-weight: 600;
+    }
+    
+    .container {
+      padding: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    
+    .kpi-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .kpi-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-left: 4px solid #CE9DD9;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    }
+    
+    .kpi-card.status-good {
+      border-left-color: #B399D4;
+    }
+
+    .kpi-card.status-warning {
+      border-left-color: #CE9DD9;
+    }
+
+    .kpi-card.status-alert {
+      border-left-color: #F5E1FD;
+    }
+    
+    .kpi-label {
+      font-size: 0.85rem;
+      color: #6b7280;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #1f2937;
+      margin: 0.5rem 0;
+    }
+    
+    .kpi-subtitle {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+    
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+      .card h2 {
+        margin-bottom: 1.5rem;
+        font-size: 1.15rem;
+        color: #1f2937;
+        font-weight: 700; /* Changed from 600 to 700 to make it bold */
+        border-bottom: 2px solid #e5e7eb;
+        padding-bottom: 0.75rem;
+    }
+    
+    .table-card {
+      grid-column: 1 / -1;
+      margin-bottom: 2rem;
+    }
+    
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      padding: 1.5rem;
+      background: #f9fafb;
+      border-radius: 8px;
+    }
+    
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .filters label {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .filters select {
+      padding: 0.6rem 0.8rem;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background-color: white;
+      font-size: 0.95rem;
+      color: #1f2937;
+      cursor: pointer;
+      transition: border-color 0.3s ease;
+      min-width: 200px;
+    }
+    
+    .filters select:hover {
+      border-color: #2a5298;
+    }
+    
+    .filters select:focus {
+      outline: none;
+      border-color: #2a5298;
+      box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    
+    th {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      padding: 1rem;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #d1d5db;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+    }
+    
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid #e5e7eb;
+      color: #4b5563;
+    }
+    
+    tbody tr:hover {
+      background-color: #f9fafb;
+    }
+    
+    tbody tr:nth-child(even) {
+      background-color: #fafbfc;
+    }
+    
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: #e5e7eb;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+    
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 3px;
+    }
+    
+    @media (max-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .header h1 {
+        font-size: 1.8rem;
+      }
+      
+      .nav-links {
+        justify-content: flex-start;
+      
+      .kpi-container {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+      
+      .filters {
+        flex-direction: column;
+      }
+      
+      .filters select {
+        min-width: 100%;
+      }
+      
+      .container {
+        padding: 1rem;
+      }
+    }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <h1>Seguimiento de Auditorías</h1>
+    <p>Seguimiento y control de hallazgos - Enero 2026</p>
+  </div>
+  <div class="nav-links">
+    <a href="dashboard.html" class="active">Auditorías</a>
+    <a href="hallazgos.html">Hallazgos</a>
+  </div>
+</div>
+
+<div class="container">
+  <!-- KPIs -->
+  <div class="kpi-container">
+    <div class="kpi-card status-warning">
+      <div class="kpi-label">Total de Hallazgos</div>
+      <div class="kpi-value" id="totalHallazgos">0</div>
+      <div class="kpi-subtitle">Todas las auditorías</div>
+    </div>
+    
+    <div class="kpi-card status-good">
+      <div class="kpi-label">Hallazgos Cerrados</div>
+      <div class="kpi-value" id="totalCerrados">0</div>
+      <div class="kpi-subtitle">Completados</div>
+    </div>
+    
+    <div class="kpi-card status-alert">
+      <div class="kpi-label">Hallazgos Pendientes</div>
+      <div class="kpi-value" id="totalPendientes">0</div>
+      <div class="kpi-subtitle">En proceso</div>
+    </div>
+    
+    <div class="kpi-card status-good">
+      <div class="kpi-label">% Avance General</div>
+      <div class="kpi-value" id="porcentajeAvance">0%</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card table-card">
+    <h2>Detalle de Auditorías</h2>
+    
+    <div class="filters">
+      <div class="filter-group">
+        <label for="filtroProceso">Proceso</label>
+        <select id="filtroProceso">
+          <option value="">Todos</option>
+          <option value="ninguno">Ninguno</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroResponsable">Responsable</label>
+        <select id="filtroResponsable">
+          <option value="">Todos</option>
+          <option value="ninguno">Ninguno</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroSubproceso">Subproceso / Cliente</label>
+        <select id="filtroSubproceso">
+          <option value="">Todos</option>
+          <option value="ninguno">Ninguno</option>
+        </select>
+      </div>
+    </div>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>Auditoría / Sistema</th>
+          <th>Proceso Auditado</th>
+          <th>Subproceso / Cliente</th>
+          <th>Responsable</th>
+          <th>Total Hallazgos</th>
+          <th>Cerrados</th>
+          <th>Pendientes</th>
+          <th>%</th>
+          <th>Días Abiertos</th>
+        </tr>
+      </thead>
+      <tbody id="detalleTabla"></tbody>
+    </table>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="card">
+      <h2>Estado General de Cierre</h2>
+      <canvas id="donutChart"></canvas>
+    </div>
+    
+    <div class="card">
+      <h2>Avance por Cliente</h2>
+      <canvas id="barChart"></canvas>
+    </div>
+  </div>
+</div>
+ 
+  <script>
+    const hoy = new Date();
+    const auditorias = [
+      { sistema: "Servicios de Cumplimiento", procesoAuditado: "CUMPLIMIENTO", subproceso: "CANGURO INTERNATIONAL", responsable: "Nery Serge Serge", hallazgos: 10, hallazgosCerrados: 0, fechaInicio: "2025-11-05" },
+      { sistema: "Servicios de Cumplimiento", procesoAuditado: "CUMPLIMIENTO", subproceso: "EDUBAR", responsable: "Nery Serge Serge", hallazgos: 11, hallazgosCerrados: 0, fechaInicio: "2025-11-28" },
+      { sistema: "Servicios de Cumplimiento", procesoAuditado: "CUMPLIMIENTO", subproceso: "FINSOCIAL", responsable: "Nery Serge Serge", hallazgos: 11, hallazgosCerrados: 0, fechaInicio: "2025-12-05" },
+      { sistema: "Servicios de Cumplimiento", procesoAuditado: "CUMPLIMIENTO", subproceso: "PET DEL CARIBE", responsable: "ESTHER MELLADO", hallazgos: 8, hallazgosCerrados: 0, fechaInicio: "2025-10-31" },
+      { sistema: "SG-SST", procesoAuditado: "SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO", subproceso: "SG-SST", responsable: "ERIKA GARCIA", hallazgos: 17, hallazgosCerrados: 12, fechaInicio: "2025-12-05" },
+      { sistema: "SG-SST", procesoAuditado: "SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO", subproceso: "PESV", responsable: "ERIKA GARCIA", hallazgos: 7, hallazgosCerrados: 6, fechaInicio: "2025-12-05" }
+    ];
+ 
+    const totalHallazgos = auditorias.reduce((acc, a) => acc + a.hallazgos, 0);
+    const totalCerrados = auditorias.reduce((acc, a) => acc + a.hallazgosCerrados, 0);
+    const totalPendientes = totalHallazgos - totalCerrados;
+    const porcentaje = totalHallazgos > 0 ? Math.round((totalCerrados / totalHallazgos) * 100) : 0;
+
+    // Actualizar KPIs
+    document.getElementById("totalHallazgos").textContent = totalHallazgos;
+    document.getElementById("totalCerrados").textContent = totalCerrados;
+    document.getElementById("totalPendientes").textContent = totalPendientes;
+    document.getElementById("porcentajeAvance").textContent = porcentaje + "%";
+    document.getElementById("progressBar").style.width = porcentaje + "%";
+ 
+    const ctx1 = document.getElementById("donutChart").getContext("2d");
+    new Chart(ctx1, {
+      type: "doughnut",
+      data: {
+        labels: ["Cerrados", "Pendientes"],
+        datasets: [{
+          data: [totalCerrados, totalPendientes],
+          backgroundColor: ["#10b981", "#fbbf24"],
+          borderColor: ["#059669", "#f59e0b"],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              padding: 15,
+              font: { size: 12, weight: 500 },
+              usePointStyle: true
+            }
+          }
+        }
+      }
+    });
+ 
+    const ctx2 = document.getElementById("barChart").getContext("2d");
+    new Chart(ctx2, {
+      type: "bar",
+      data: {
+        labels: auditorias.map(a => a.subproceso.substring(0, 20)),
+        datasets: [{
+          label: "% Avance de Cierre",
+          data: auditorias.map(a => a.hallazgos ? Math.round((a.hallazgosCerrados / a.hallazgos) * 100) : 0),
+          backgroundColor: auditorias.map(a => {
+            const porcentaje = a.hallazgos ? (a.hallazgosCerrados / a.hallazgos) * 100 : 0;
+            return porcentaje >= 80 ? "#10b981" : porcentaje >= 50 ? "#f59e0b" : "#ef4444";
+          }),
+          borderRadius: 4,
+          borderSkipped: false
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        indexAxis: "x",
+        scales: {
+          y: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { callback: value => value + "%" }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: { font: { size: 12, weight: 500 } }
+          }
+        }
+      }
+    });
+ 
+    const filtroProceso = document.getElementById("filtroProceso");
+    const filtroResponsable = document.getElementById("filtroResponsable");
+    const filtroSubproceso = document.getElementById("filtroSubproceso");
+    const detalleTabla = document.getElementById("detalleTabla");
+ 
+    function actualizarFiltros() {
+      const procesoSeleccionado = filtroProceso.value;
+      const responsableSeleccionado = filtroResponsable.value;
+      
+      filtroProceso.innerHTML = '<option value="">Todos</option><option value="ninguno">Ninguno</option>';
+      filtroResponsable.innerHTML = '<option value="">Todos</option><option value="ninguno">Ninguno</option>';
+      filtroSubproceso.innerHTML = '<option value="">Todos</option><option value="ninguno">Ninguno</option>';
+      
+      const procesosUnicos = [...new Set(
+        auditorias
+          .filter(a => !responsableSeleccionado || a.responsable === responsableSeleccionado)
+          .map(a => a.procesoAuditado)
+      )];
+      procesosUnicos.forEach(p => {
+        const option = document.createElement("option");
+        option.value = p;
+        option.textContent = p;
+        filtroProceso.appendChild(option);
+      });
+      filtroProceso.value = procesoSeleccionado;
+
+      const responsablesFiltrados = [...new Set(
+        auditorias
+          .filter(a => !procesoSeleccionado || a.procesoAuditado === procesoSeleccionado)
+          .map(a => a.responsable)
+      )];
+      responsablesFiltrados.forEach(r => {
+        const option = document.createElement("option");
+        option.value = r;
+        option.textContent = r;
+        filtroResponsable.appendChild(option);
+      });
+      filtroResponsable.value = responsableSeleccionado;
+ 
+      const subprocesosFiltrados = [...new Set(
+        auditorias
+          .filter(a => (!procesoSeleccionado || a.procesoAuditado === procesoSeleccionado) && (!responsableSeleccionado || a.responsable === responsableSeleccionado))
+          .map(a => a.subproceso)
+      )];
+      subprocesosFiltrados.forEach(s => {
+        const option = document.createElement("option");
+        option.value = s;
+        option.textContent = s;
+        filtroSubproceso.appendChild(option);
+      });
+    }
+ 
+    function renderTabla() {
+      const proceso = filtroProceso.value;
+      const responsable = filtroResponsable.value;
+      const subproceso = filtroSubproceso.value;
+      detalleTabla.innerHTML = "";
+      
+      if (proceso === "ninguno" || responsable === "ninguno" || subproceso === "ninguno") {
+        return;
+      }
+      
+      auditorias
+        .filter(a => (!proceso || a.procesoAuditado === proceso) && (!responsable || a.responsable === responsable) && (!subproceso || a.subproceso === subproceso))
+        .forEach(a => {
+          const fechaInicio = new Date(a.fechaInicio);
+          const diasAbiertos = a.hallazgos > a.hallazgosCerrados ? Math.floor((hoy - fechaInicio) / (1000 * 60 * 60 * 24)) : 0;
+          const pendientes = a.hallazgos - a.hallazgosCerrados;
+          const porcentajeCierre = a.hallazgos > 0 ? Math.round((a.hallazgosCerrados / a.hallazgos) * 100) : 0;
+          
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${a.sistema}</td>
+            <td>${a.procesoAuditado}</td>
+            <td>${a.subproceso}</td>
+            <td>${a.responsable}</td>
+            <td><strong>${a.hallazgos}</strong></td>
+            <td><span style="color: #10b981; font-weight: 600;">${a.hallazgosCerrados}</span></td>
+            <td><span style="color: #ef4444; font-weight: 600;">${pendientes}</span></td>
+            <td><strong>${porcentajeCierre}%</strong></td>
+            <td><span style="color: ${diasAbiertos > 45 ? '#ef4444' : '#4b5563'}; font-weight: ${diasAbiertos > 45 ? '600' : 'normal'};">${diasAbiertos}</span></td>
+          `;
+          detalleTabla.appendChild(tr);
+        });
+    }
+ 
+    function inicializarFiltros() {
+      const procesosUnicos = [...new Set(auditorias.map(a => a.procesoAuditado))];
+      procesosUnicos.forEach(p => {
+        const option = document.createElement("option");
+        option.value = p;
+        option.textContent = p;
+        filtroProceso.appendChild(option);
+      });
+      actualizarFiltros();
+    }
+ 
+    filtroProceso.addEventListener("change", () => {
+      actualizarFiltros();
+      renderTabla();
+    });
+ 
+    filtroResponsable.addEventListener("change", () => {
+      actualizarFiltros();
+      renderTabla();
+    });
+ 
+    filtroSubproceso.addEventListener("change", renderTabla);
+ 
+    inicializarFiltros();
+    renderTabla();
+  </script>
+</body>
+</html>

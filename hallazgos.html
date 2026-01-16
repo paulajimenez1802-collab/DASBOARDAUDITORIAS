@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Seguimiento de Hallazgos</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    html, body {
+      height: 100%;
+    }
+    
+    body {
+      font-family: 'Aptos Narrow', Aptos, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    
+    .header {
+      background: linear-gradient(90deg, #CE9DD9 0%, #B399D4 100%);
+      color: white;
+      padding: 2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .header-content {
+      flex: 1;
+    }
+    
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      margin: 0;
+    }
+    
+    .header p {
+      font-size: 0.95rem;
+      opacity: 0.9;
+      margin-top: 0.5rem;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+    }
+    
+    .nav-links a {
+      color: white;
+      text-decoration: none;
+      padding: 0.6rem 1rem;
+      border-radius: 4px;
+      transition: background-color 0.3s ease;
+      font-size: 0.95rem;
+    }
+    
+    .nav-links a:hover {
+      background-color: rgba(255,255,255,0.2);
+    }
+    
+    .nav-links a.active {
+      background-color: rgba(255,255,255,0.3);
+      font-weight: 600;
+    }
+    
+    .container {
+      padding: 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    
+    .kpi-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .kpi-card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      border-left: 4px solid #CE9DD9;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .kpi-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    }
+    
+    .kpi-card.status-good {
+      border-left-color: #B399D4;
+    }
+
+    .kpi-card.status-warning {
+      border-left-color: #CE9DD9;
+    }
+
+    .kpi-card.status-alert {
+      border-left-color: #F5E1FD;
+    }
+    
+    .kpi-label {
+      font-size: 0.85rem;
+      color: #6b7280;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #1f2937;
+      margin: 0.5rem 0;
+    }
+    
+    .kpi-subtitle {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    .kpi-note {
+      font-size: 0.75rem;
+      background: #fef3c7;
+      color: #92400e;
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      margin-left: 0.5rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .kpi-explain {
+      font-size: 0.75rem;
+      color: #6b7280;
+      margin-top: 0.25rem;
+    }
+    
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    
+    .card {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .card h2 {
+      margin-bottom: 1.5rem;
+      font-size: 1.15rem;
+      color: #1f2937;
+      font-weight: 600;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 0.75rem;
+    }
+    
+    .table-card {
+      grid-column: 1 / -1;
+      margin-bottom: 2rem;
+    }
+    
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+      padding: 1.5rem;
+      background: #f9fafb;
+      border-radius: 8px;
+    }
+    
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .filters label {
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: #374151;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .filters select {
+      padding: 0.6rem 0.8rem;
+      border: 1px solid #d1d5db;
+      border-radius: 4px;
+      background-color: white;
+      font-size: 0.95rem;
+      color: #1f2937;
+      cursor: pointer;
+      transition: border-color 0.3s ease;
+      min-width: 200px;
+    }
+    
+    .filters select:hover {
+      border-color: #2a5298;
+    }
+    
+    .filters select:focus {
+      outline: none;
+      border-color: #2a5298;
+      box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+    
+    th {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      padding: 1rem;
+      text-align: left;
+      font-weight: 600;
+      border-bottom: 2px solid #d1d5db;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+    }
+    
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid #e5e7eb;
+      color: #4b5563;
+    }
+    
+    tbody tr:hover {
+      background-color: #f9fafb;
+    }
+    
+    tbody tr:nth-child(even) {
+      background-color: #fafbfc;
+    }
+    
+    .status-badge {
+      padding: 0.25rem 0.75rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: inline-block;
+    }
+    
+    .status-abierto {
+      background-color: #fee2e2;
+      color: #dc2626;
+    }
+
+    .status-cerrado {
+      background-color: #dcfce7;
+      color: #16a34a;
+    }
+
+    /* Estilos de severidad eliminados */
+
+    .status-en-seguimiento {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+    
+    @media (max-width: 1024px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    @media (max-width: 768px) {
+      .header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+      
+      .header h1 {
+        font-size: 1.8rem;
+      }
+      
+      .nav-links {
+        justify-content: flex-start;
+      }
+      
+      .kpi-container {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+      
+      .filters {
+        flex-direction: column;
+      }
+      
+      .filters select {
+        min-width: 100%;
+      }
+      
+      .container {
+        padding: 1rem;
+      }
+    }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-content">
+    <h1>Seguimiento de Hallazgos</h1>
+    <p>Análisis y seguimiento de hallazgos - Enero 2026</p>
+  </div>
+  <div class="nav-links">
+    <a href="dashboard.html">Auditorías</a>
+    <a href="hallazgos.html" class="active">Hallazgos</a>
+  </div>
+</div>
+
+<div class="container">
+  <!-- KPIs -->
+  <div class="kpi-container">
+    <div class="kpi-card status-alert">
+      <div class="kpi-label">Total de Hallazgos</div>
+      <div class="kpi-value" id="totalHallazgos">0</div>
+      <div class="kpi-subtitle">Identificados</div>
+    </div>
+    
+    <div class="kpi-card status-good">
+      <div class="kpi-label">Hallazgos Cerrados</div>
+      <div class="kpi-value" id="hallazgosCerrados">0</div>
+      <div class="kpi-subtitle">Completados</div>
+    </div>
+    
+    <div class="kpi-card status-alert">
+      <div class="kpi-label">Hallazgos Abiertos</div>
+      <div class="kpi-value" id="hallazgosAbiertos">0</div>
+      <div class="kpi-subtitle">Pendientes</div>
+    </div>
+    
+    <div class="kpi-card status-alert">
+      <div class="kpi-label">Hallazgos Críticos <span class="kpi-note">H&gt;45D</span></div>
+      <div class="kpi-value" id="hallazgosCriticos">0</div>
+      <div class="kpi-subtitle">Prioridad Alta</div>
+      <div class="kpi-explain">Hallazgos con más de 45 días abiertos</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="card">
+      <h2>Estado de Hallazgos</h2>
+      <canvas id="chartEstado"></canvas>
+    </div>
+    
+    <!-- Gráfico de Severidad eliminado -->
+
+    <div class="card">
+      <h2>Hallazgos por Responsable</h2>
+      <canvas id="chartResponsable"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Hallazgos por Auditoría</h2>
+      <canvas id="chartAuditoria"></canvas>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card table-card">
+    <h2>Detalle de Hallazgos</h2>
+    
+    <div class="filters">
+      <div class="filter-group">
+        <label for="filtroEstado">Estado</label>
+            <select id="filtroEstado">
+              <option value="">Todos</option>
+              <option value="Abierto">Abiertos</option>
+              <option value="Cerrado">Cerrados</option>
+            </select>
+      </div>
+      <div class="filter-group">
+        <label for="filtroAuditoria">Auditoría</label>
+        <select id="filtroAuditoria">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <!-- Filtro de severidad eliminado -->
+      <div class="filter-group">
+        <label for="filtroResponsable">Responsable</label>
+        <select id="filtroResponsable">
+          <option value="">Todos</option>
+        </select>
+      </div>
+    </div>
+    
+    <table>
+      <thead>
+        <tr>
+          <th>ID Hallazgo</th>
+          <th>Auditoría</th>
+          <th>Descripción</th>
+          <th>Responsable</th>
+          <!-- Columna Severidad eliminada -->
+          <th>Estado</th>
+          <th>Fecha Identificación</th>
+          <th>Fecha Cierre</th>
+          <th>Días Abierto</th>
+        </tr>
+      </thead>
+      <tbody id="detalleTabla"></tbody>
+    </table>
+  </div>
+</div>
+
+  <script>
+    const hoy = new Date();
+    
+    // Datos de auditorías
+    const auditorias = [
+      { id: 1, sistema: "Servicios de Cumplimiento", proceso: "CUMPLIMIENTO", cliente: "CANGURO INTERNATIONAL", responsable: "Nery Serge Serge", hallazgos: 10, cerrados: 0 },
+      { id: 2, sistema: "Servicios de Cumplimiento", proceso: "CUMPLIMIENTO", cliente: "EDUBAR", responsable: "Nery Serge Serge", hallazgos: 12, cerrados: 0 },
+      { id: 3, sistema: "Servicios de Cumplimiento", proceso: "CUMPLIMIENTO", cliente: "FINSOCIAL", responsable: "Nery Serge Serge", hallazgos: 11, cerrados: 0 },
+      { id: 4, sistema: "Servicios de Cumplimiento", proceso: "CUMPLIMIENTO", cliente: "PET DEL CARIBE", responsable: "ESTHER MELLADO", hallazgos: 8, cerrados: 0 },
+      { id: 5, sistema: "Servicios de Cumplimiento", proceso: "CUMPLIMIENTO", cliente: "LABORATORIO CLÍNICO CONTINENTAL S.A.S.", responsable: "Silvia Martinez", hallazgos: 0, cerrados: 0 },
+      { id: 6, sistema: "SG-SST", proceso: "SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO", cliente: "SG-SST", responsable: "Jeifer Eliecer", hallazgos: 17, cerrados: 11 },
+      { id: 7, sistema: "SG-SST", proceso: "SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO", cliente: "PESV", responsable: "Jeifer Eliecer", hallazgos: 7, cerrados: 5 }
+    ];
+
+    // Datos de hallazgos detallados (actualizados desde datosdehallazgos.txt)
+    const hallazgos = [
+      // SG-SST - Hallazgos Cerrados
+      { id: "H001", auditoria: "SG-SST", descripcion: "No se evidencia documentado el informe de condiciones de salud", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-16" },
+      { id: "H002", auditoria: "SG-SST", descripcion: "No se evidencia un sistema de retención documental y registros de formación", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-16" },
+      { id: "H003", auditoria: "SG-SST", descripcion: "No se evidencia mecanismos eficaces para la comunicación", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" },
+      { id: "H004", auditoria: "SG-SST", descripcion: "No se evidencia método definido para la mejora continua", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-18" },
+      { id: "H005", auditoria: "SG-SST", descripcion: "No se evidencia registro de análisis estadístico de A.T Y E.L", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-09", fechaCierre: "" },
+      { id: "H006", auditoria: "SG-SST", descripcion: "No se evidencia en el formato de investigación la participación de miembros del Copasst", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" },
+      { id: "H007", auditoria: "SG-SST", descripcion: "No se evidencia documento de custodia para historias clínicas", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-10" },
+      { id: "H008", auditoria: "SG-SST", descripcion: "Plan de trabajo anual no desarrollado y sin firma del representante legal", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-16" },
+      { id: "H009", auditoria: "SG-SST", descripcion: "No se evidencia cumplimiento de los literales del decreto 1072 y reso. 0312 para el funcionamiento del plan de preparación y respuesta ante emergencias", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2026-01-09" },
+      { id: "H010", auditoria: "SG-SST", descripcion: "No se evidencia procedimiento para la adquisición de bienes o servicios con requerimientos SST", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-09" },
+      { id: "H011", auditoria: "SG-SST", descripcion: "No se evidencia que la ficha técnica de indicadores del SG-SST cumpla con todos los literales", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-09" },
+      { id: "H012", auditoria: "SG-SST", descripcion: "No se evidencia gestión para los indicadores de estructura, proceso y resultados ", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-09" },
+
+      // SG-SST - En Seguimiento
+      { id: "H013", auditoria: "SG-SST", descripcion: "No se evidencia medición de la eficacia de las acciones de NC cerradas", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-05", fechaCierre: "2026-02-20" },
+      { id: "H014", auditoria: "SG-SST", descripcion: "No se evidencia frecuencias de ejecución de exámenes médicos ocupacionales", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-05", fechaCierre: "2026-02-20" },
+      { id: "H015", auditoria: "SG-SST", descripcion: "No se evidencia proceso de selección y funcionamiento del Copasst", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2026-01-09" },
+      { id: "H016", auditoria: "SG-SST", descripcion: "No se evidencia gestión y cumplimiento de las funciones del COCOLA", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-05", fechaCierre: "2026-02-20" },
+      { id: "H017", auditoria: "SG-SST", descripcion: "No se evidencia cumplimiento de los literales del decreto 1072 para plan de emergencias", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-05", fechaCierre: "2026-02-20" },
+
+      // PESV
+      { id: "H018", auditoria: "PESV", descripcion: "No se evidencia gestión en el plan de trabajo anual del pesv", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-16" },
+      { id: "H019", auditoria: "PESV", descripcion: "No se evidencia la definición de los roles del PESV", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" },
+      { id: "H020", auditoria: "PESV", descripcion: "No se evidencia planificación de los desplazamientos laborales", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" },
+      { id: "H021", auditoria: "PESV", descripcion: "Preoperacional sin todos los ítems de inspección mínimos", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" },
+      { id: "H022", auditoria: "PESV", descripcion: "No se evidencia diligenciamiento de la gestión del cambio", responsable: "ERIKA GARCIA", estado: "En Seguimiento", fechaId: "2025-12-05", fechaCierre: "" },
+      { id: "H023", auditoria: "PESV", descripcion: "No se evidencia gestión de la mejora continua de resultados de medición de indicadores", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2026-01-14" },
+      { id: "H024", auditoria: "PESV", descripcion: "No se evidencia mecanismos de comunicación y participación", responsable: "ERIKA GARCIA", estado: "Cerrado", fechaId: "2025-12-05", fechaCierre: "2025-12-06" }
+      ,{ id: "H025", auditoria: "SAGRILAFT", descripcion: "Se evidenció que existen registros parciales de auditoría; sin embargo, no se cuenta con la totalidad de los soportes y evidencias que acrediten la ejecución del plan de auditoría del Oficial de Cumplimiento conforme a lo establecido.", responsable: "NERY SERGE SERGE", estado: "", fechaId: "2025-11-05", fechaCierre: "" }
+    ];
+
+      // Importar hallazgos adicionales desde texto (pegado desde archivo externo)
+      const importText = `N° | SUBPROCESO | FECHA DE AUDTORIA | AUDITOR LIDER | HALLAZGO | TIPO DE HALLAZGO | CRITERIO | DESCRIPCIÓN | CAUSA RAÍZ | CORRECCIÓN PROPUESTA | ACCIÓN DE MEJORA | RESPONSABLE | ESTADO DEL HALLAZGO | FECHA DE CIERRE | COMENTARIO DE SEGUIMIENTO
+  1 | SAGRILAFT | 2025-11-05 00:00:00 | ELIECER CARRASCAL (DIRECTOR DE CUMPLIMIENTO) | Durante la auditoría se evidenció  que la empresa no cuenta con un  Oficial de Cumplimiento  Suplente debidamente designado y aprobado por la  Junta Directiva o el máximo  órgano social, pese a que esta  designación es recomendada  para asegurar la continuidad del  sistema | NO CONFORMIDAD | Auditoría y Cumplimiento | el SAGRILAFT debe  garantizar la continuidad  de la función de cumplimiento, previendo  mecanismos de  reemplazo o suplencia  cuando sea aplicable. |  |  |  | NERY SERGE SERGE |  |  |
+  2 |  |  |  | Se evidenció que, si bien la empresa cuenta con un informe de auditoría del año 2025, no se ejecutaron auditorías periódicas conforme al plan establecido, ni se realizaron auditorías trimestrales o durante el año en curso. | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT debe contar con auditorías periódicas que permitan evaluar su funcionamiento y mejora continua.  |  |  |  |  |  |  |
+  2 |  |  |  | Se evidenció que, si bien la empresa cuenta con un informe de auditoría del año 2025, no se ejecutaron auditorías periódicas conforme al plan establecido, ni se realizaron auditorías trimestrales o durante el año en curso. | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT debe contar con auditorías periódicas que permitan evaluar su funcionamiento y mejora continua.  |  |  |  |  |  |  |
+  3 |  |  |  | Durante la auditoría se evidenció que el Oficial de Cumplimiento no depende jerárquicamente de la Junta Directiva ni del máximo órgano social, sino de la Gerencia, conforme al organigrama vigente, lo cual no garantiza su independencia funcional. | NO CONFORMIDAD | Asignación de funciones | El Oficial de Cumplimiento debe depender directamente de la Junta Directiva o del máximo órgano social, garantizando independencia y autonomía en el ejercicio de sus funciones.  |  |  |  |  |  |  |
+  4 |  |  |  | Se evidenció que el Representante Legal no ha documentado el análisis de los resultados de la evaluación del riesgo LA/FT/FPADM ni la definición de planes de acción correspondientes, pese a que dicha evaluación fue realizada por el Oficial de Cumplimiento. | NO CONFORMIDAD | Asignación de funciones | El Representante Legal debe analizar los resultados de la evaluación del riesgo y definir los planes de acción para su tratamiento.  |  |  |  |  |  |  |
+  5 |  |  |  | Se evidenció que no todas las funciones relacionadas con el SAGRILAFT se encuentran integradas y documentadas de manera homogénea en los manuales de funciones y registros institucionales, pese a que dichas funciones han sido socializadas y ejecutadas en la práctica.  | NO CONFORMIDAD | Asignación de funciones | Las responsabilidades asociadas al SAGRILAFT deben estar formalmente documentadas, integradas y evidenciadas.  |  |  |  |  |  |  |
+  6 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con una matriz de riesgo LA/FT/FPADM actualizada para el año 2025, lo cual limita la identificación vigente de los riesgos a los que se encuentra expuesta.  | NO CONFORMIDAD | Identificación del Riesgo  | El SAGRILAFT debe contar con una matriz de riesgos actualizada que refleje las condiciones actuales del negocio y del entorno.  |  |  |  |  |  |  |
+  7 |  |  |  | Se evidenció que no se cuenta con la segmentación actualizada de los factores de riesgo LA/FT/FPADM correspondiente al año 2024, lo cual afecta la adecuada identificación y clasificación de los riesgos conforme a la actividad económica y materialidad de la empresa.  | NO CONFORMIDAD | Identificación del Riesgo  | La identificación del riesgo debe contemplar la segmentación y clasificación de los factores de riesgo conforme a la actividad económica, materialidad y contexto de la empresa.  |  |  |  |  |  |  |
+  8 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con un proceso formal, periódico y documentado de monitoreo del riesgo LA/FT/FPADM, que permita la vigilancia del perfil de riesgo, el seguimiento comparativo del riesgo inherente y residual, la evaluación de la efectividad de los controles, la verificación del cumplimiento de los niveles de aceptación del riesgo y la detección oportuna de operaciones inusuales y sospechosas.  | NO CONFORMIDAD | Monitoreo del Riesgo | El SAGRILAFT debe contar con mecanismos de monitoreo continuo que permitan evaluar el comportamiento del riesgo, la efectividad de los controles y la detección oportuna de eventos de riesgo LA/FT/FPADM.  |  |  |  |  |  |  |
+  9 |  |  |  | Durante la auditoría se evidenció que, si bien la empresa cuenta con herramientas tecnológicas para identificar operaciones inusuales y sospechosas, estas no generan indicadores ni alertas automáticas para situaciones que no se ajustan a las pautas de normalidad, lo cual limita la detección oportuna de eventos de riesgo LA/FT/FPADM.  | NO CONFORMIDAD | Debida Diligencia  | El SAGRILAFT debe contar con mecanismos y herramientas que permitan la detección oportuna de operaciones inusuales y sospechosas, mediante indicadores y alertas.  |  |  |  |  |  |  |
+  10 |  |  |  | Se evidenció que la empresa no cuenta con la lista actualizada de países de mayor riesgo conforme a los listados del GAFI, aplicables a países no cooperantes y jurisdicciones de alto riesgo, como insumo para los procesos de Debida Diligencia Intensificada.  | NO CONFORMIDAD | Debida Diligencia Intensificada | Se evidenció que la empresa no cuenta con la lista actualizada de países de mayor riesgo conforme a los listados del GAFI, aplicables a países no cooperantes y jurisdicciones de alto riesgo, como insumo para los procesos de Debida Diligencia Intensificada.  |  |  |  |  |  |  |
+  11 |  |  |  | Se evidenció que existen registros parciales de auditoría; sin embargo, no se cuenta con la totalidad de los soportes y evidencias que acrediten la ejecución del plan de auditoría del Oficial de Cumplimiento conforme a lo establecido.  | OBSERVACIÓN | Auditoría y Cumplimiento  | El SAGRILAFT debe garantizar trazabilidad documental de las auditorías realizadas y de sus resultados. |  |  |  |  |  |  |
+  12 |  |  |  | Durante la auditoría se evidenció que la empresa cuenta con un plan de divulgación y capacitación del SAGRILAFT y ha realizado la divulgación a empleados, clientes y accionistas; sin embargo, la divulgación dirigida a los proveedores no se ha ejecutado de manera integral, presentando un nivel de cumplimiento parcial.  | OBSERVACIÓN | Divulgación y Capacitación | El SAGRILAFT debe ser divulgado a todas las partes interesadas, incluyendo empleados, clientes, proveedores y accionistas, conforme a la periodicidad y alcance definidos en el plan.  |  |  |  |  |  |  |
+  13 | SAGRILAFT | 2025-11-28 00:00:00 | ELIECER CARRASCAL (DIRECTOR DE CUMPLIMIENTO) | Durante la auditoría se evidenció que la empresa no cuenta con un Oficial de Cumplimiento Suplente formalmente designado y aprobado por la Junta Directiva o el máximo órgano social.  | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT debe prever mecanismos que aseguren la continuidad de la función de cumplimiento |  |  |  | NERY SERGE SERGE |  |  |
+  14 |  |  |  | Se evidenció que la empresa no cuenta con el análisis documentado de inhabilidades e incompatibilidades del Oficial de Cumplimiento, conforme a lo exigido por la normativa aplicable. | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT exige verificar y documentar las inhabilidades e incompatibilidades del Oficial de Cumplimiento.  |  |  |  |  |  |  |
+  15 |  |  |  | Se evidenció que la notificación del nombramiento del Oficial de Cumplimiento a la Superintendencia de Sociedades fue realizada de manera extemporánea, superando los plazos establecidos. | NO CONFORMIDAD | Auditoría y Cumplimiento | El nombramiento del Oficial de Cumplimiento debe ser notificado dentro de los plazos normativos establecidos.  |  |  |  |  |  |  |
+  16 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con un plan formal de auditoría del Oficial de Cumplimiento, que defina alcance, periodicidad y responsables.  | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT debe contar con auditorías periódicas que evalúen la efectividad del sistema.  |  |  |  |  |  |  |
+  17 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con un Oficial de Cumplimiento Suplente formalmente designado y aprobado por la Junta Directiva o el máximo órgano social, cuando resulta procedente.  | NO CONFORMIDAD | Asignación de funciones  | El SAGRILAFT debe prever mecanismos que aseguren la continuidad de la función de cumplimiento.  |  |  |  |  |  |  |
+  18 |  |  |  | Se evidenció que no existen actas o registros que acrediten el análisis por parte de la Junta Directiva o máximo órgano social de los informes de funcionamiento del SAGRILAFT presentados por el Oficial de Cumplimiento.  | NO CONFORMIDAD | Asignación de funciones  | La Junta Directiva o máximo órgano social debe analizar los informes de funcionamiento del SAGRILAFT y dejar evidencia de las decisiones adoptadas.  |  |  |  |  |  |  |
+  19 |  |  |  | Se evidenció que el Representante Legal no ha documentado el análisis de los resultados de la evaluación del riesgo LA/FT/FPADM ni ha establecido formalmente los planes de acción derivados de dicha evaluación, pese a la evaluación realizada por el Oficial de Cumplimiento.  | NO CONFORMIDAD | Asignación de funciones  | El Representante Legal debe analizar los resultados de la evaluación del riesgo y definir planes de acción para su tratamiento.  |  |  |  |  |  |  |
+  20 |  |  |  | Durante la auditoría se evidenció que no se cuenta con evidencia del acceso del Revisor Fiscal a la plataforma SIREL administrada por la UIAF, ni del usuario y contraseña asignados.  | NO CONFORMIDAD | Asignación de funciones  | El Revisor Fiscal debe contar con los accesos necesarios para cumplir con sus obligaciones de reporte ante la UIAF. |  |  |  |  |  |  |
+  21 |  |  |  | Se evidenció que la empresa no cuenta con mecanismos plenamente implementados que permitan un adecuado conocimiento, identificación e individualización de todos los factores de riesgo LA/FT/FPADM aplicables, en la medida en que la segmentación y actualización de los factores de riesgo no se encuentra completa ni debidamente consolidada.  | NO CONFORMIDAD | Identificación del Riesgo | El SAGRILAFT debe permitir la identificación e individualización integral de los factores de riesgo LA/FT/FPADM aplicables a la empresa.  |  |  |  |  |  |  |
+  22 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con una herramienta de segmentación hacia la contraparte que permita la detección de Operaciones Inusuales y Operaciones Sospechosas, con base en los riesgos LA/FT/FPADM identificados, limitando la efectividad de los controles definidos. | NO CONFORMIDAD | Control del Riesgo | El SAGRILAFT debe contar con mecanismos de control que permitan la detección oportuna de operaciones inusuales y sospechosas, acordes con el perfil de riesgo de la empresa y sus contrapartes.  |  |  |  |  |  |  |
+  23 |  |  |  | Durante la auditoría se evidenció que, si bien la empresa realiza Debida Diligencia a sus contrapartes, las herramientas tecnológicas utilizadas no generan indicadores ni alertas automáticas para situaciones que no se ajusten a las pautas de normalidad, limitando la detección temprana de operaciones inusuales. | NO CONFORMIDAD | Debida Diligencia | El SAGRILAFT debe contar con mecanismos que permitan identificar oportunamente operaciones inusuales y sospechosas, mediante herramientas acordes con el perfil de riesgo y la naturaleza de las operaciones.  |  |  |  |  |  |  |
+  24 |  |  |  | Se evidenció que la empresa no cuenta con la lista de países de mayor riesgo contenida en los listados del GAFI de países no cooperantes y jurisdicciones de alto riesgo, como insumo formal para la aplicación de Debida Diligencia Intensificada. | NO CONFORMIDAD | Debida Diligencia Intensificada  | La Debida Diligencia Intensificada debe considerar jurisdicciones de alto riesgo conforme a los listados del GAFI.  |  |  |  |  |  |  |
+  25 |  |  |  | Se evidenció que existen registros de auditorías del Oficial de Cumplimiento; sin embargo, estas se realizan de manera anual, recomendándose una periodicidad trimestral para fortalecer el seguimiento y control del sistema. | OBSERVACIÓN | Auditoría y Cumplimiento  | Las auditorías deben realizarse con una periodicidad acorde al nivel de riesgo y complejidad del sistema.  |  |  |  |  |  |  |
+  26 |  |  |  | Durante la auditoría se evidenció que no se cuenta con un registro completo que acredite la entrega formal de las funciones del SAGRILAFT al Revisor Fiscal, pese a que dichas funciones han sido socializadas y ejercidas en la práctica. | OBSERVACIÓN | Asignación de funciones  | Se evidenció que no se cuenta con un registro completo que acredite la entrega formal de las funciones del SAGRILAFT al Revisor Fiscal, pese a que dichas funciones han sido socializadas y ejercidas en la práctica. |  |  |  |  |  |  |
+  27 |  |  |  | Durante la auditoría se evidenció que, si bien la empresa ha definido las condiciones de tiempo, modo y lugar para la ejecución de las medidas de Debida Diligencia, solo se cuenta con segmentación de empleados correspondiente al año 2023, y existen solicitudes de correo electrónico relacionadas con la segmentación 2024, sin que se evidencie su formalización actualización documentada.  | OBSERVACIÓN | Identificación del Riesgo | Durante la auditoría se evidenció que, si bien la empresa ha definido las condiciones de tiempo, modo y lugar para la ejecución de las medidas de Debida Diligencia, solo se cuenta con segmentación de empleados correspondiente al año 2023, y existen solicitudes de correo electrónico relacionadas con la segmentación 2024, sin que se evidencie su formalización actualización documentada.  |  |  |  |  |  |  |
+  28 | SAGRILAFT | 2025-12-05 00:00:00 | ELIECER CARRASCAL (DIRECTOR DE CUMPLIMIENTO) | Durante la auditoría se evidenció que la empresa no cuenta con un Acta de nombramiento del Oficial de Cumplimiento Suplente, designado por la Junta Directiva o el máximo órgano social, cuando este no exista.  | NO CONFORMIDAD | Auditoría y Cumplimiento | El Capítulo X de la Circular Básica Jurídica establece la designación del Oficial de Cumplimiento y su suplente como parte del esquema de control y continuidad del SAGRILAFT.  |  |  |  | NERY SERGE SERGE |  |  |
+  29 |  |  |  | Se evidenció que la empresa no cuenta con el análisis formal de inhabilidades e incompatibilidades del Oficial de Cumplimiento, conforme a los requisitos establecidos en el Capítulo X de la Circular Básica Jurídica.  | NO CONFORMIDAD | Auditoría y Cumplimiento | El SAGRILAFT exige verificar y documentar las inhabilidades e incompatibilidades del Oficial de Cumplimiento como parte de su idoneidad e independencia.  |  |  |  |  |  |  |
+  30 |  |  |  | Durante la auditoría se evidenció que el Sistema SAGRILAFT no se encuentra integrado a los manuales de funciones de la Junta Directiva, ni se cuenta con soportes de socialización ni registros de entrega formal de dichas funciones a este órgano.  | NO CONFORMIDAD | Asignación de funciones – Junta Directiva | El Capítulo X de la Circular Básica Jurídica exige que los órganos de dirección conozcan, asuman y ejerzan las funciones asignadas dentro del SAGRILAFT.  |  |  |  |  |  |  |
+  31 |  |  |  | Se evidenció que no se cuenta con actas que soporten la aprobación del SAGRILAFT y sus actualizaciones por parte de la Junta Directiva para los periodos 2024–2025, y que la aprobación del manual de procedimientos corresponde únicamente a una versión inicial.  | NO CONFORMIDAD | Asignación de funciones – Aprobaciones del sistema  | El SAGRILAFT y sus actualizaciones deben ser aprobados formalmente por la Junta Directiva o el máximo órgano social.  |  |  |  |  |  |  |
+  32 |  |  |  | Durante la auditoría se identificó que la empresa no cuenta con una política, lineamiento o criterio formal aprobado por la Junta Directiva para la vinculación de contrapartes que ostenten la calidad de PEP.  | NO CONFORMIDAD | Asignación de funciones – Criterios PEP  | El SAGRILAFT exige lineamientos claros para la vinculación y tratamiento de contrapartes de mayor riesgo, incluyendo PEP.  |  |  |  |  |  |  |
+  33 |  |  |  | Se evidenció que el Representante Legal no ha documentado el análisis de los resultados de la evaluación del riesgo LA/FT/FPADM ni ha establecido formalmente los planes de acción derivados de dicha evaluación, conforme a lo exigido por el SAGRILAFT.  | NO CONFORMIDAD | Asignación de funciones – Representante Legal  | El Representante Legal debe analizar los resultados de la evaluación del riesgo y definir planes de acción para su mitigación. |  |  |  |  |  |  |
+  34 |  |  |  | Durante la auditoría se evidenció que la Junta Directiva o el máximo órgano social no analiza de manera oportuna y documentada los informes sobre el funcionamiento del SAGRILAFT, ni las propuestas de correctivos y actualizaciones presentadas por el Oficial de Cumplimiento, ni se cuenta con evidencia de la toma de decisiones respecto de la totalidad de los temas allí tratados.  | NO CONFORMIDAD | Asignación de funciones – Junta Directiva  | El Capítulo X de la Circular Básica Jurídica establece que la Junta Directiva o el máximo órgano social debe analizar los informes del Oficial de Cumplimiento y adoptar las decisiones correspondientes para el adecuado funcionamiento del SAGRILAFT.  |  |  |  |  |  |  |
+  35 |  |  |  | Durante la auditoría se evidenció que la empresa cuenta con metodologías para la medición o evaluación del Riesgo LA/FT/FPADM, sin embargo, estas se encuentran pendientes de aprobación formal, y la evaluación de los riesgos específicos identificados por factor de riesgo no se encuentra completamente consolidada y validada. | OBSERVACIÓN | económica y materialidad de la empresa.  | El SAGRILAFT exige que la medición o evaluación del riesgo permita determinar la probabilidad de ocurrencia y el impacto, y que dicha metodología esté formalmente aprobada y aplicada de manera integral.  |  |  |  |  |  |  |
+  36 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con mecanismos formales y documentados para la conservación y custodia de las Operaciones Inusuales y Sospechosas identificadas y analizadas, conforme a los requerimientos del SAGRILAFT.  | NO CONFORMIDAD | Debida Diligencia – Conservación de OI/OS  | Se evidenció que la empresa no cuenta con mecanismos formales y documentados para la conservación y custodia de las Operaciones Inusuales y Sospechosas identificadas y analizadas, conforme a los requerimientos del SAGRILAFT.  |  |  |  |  |  |  |
+  37 |  |  |  | Durante la auditoría se identificó que la empresa no realiza Debida Diligencia Intensificada a contrapartes ubicadas en países no cooperantes y jurisdicciones de alto riesgo, pese a encontrarse expuesta a este factor de riesgo.  | NO CONFORMIDAD | Debida Diligencia Intensificada – Jurisdicciones de alto riesgo | El SAGRILAFT exige la aplicación de Debida Diligencia Intensificada a contrapartes ubicadas en jurisdicciones de alto riesgo, conforme a los listados del GAFI.  |  |  |  |  |  |  |
+  38 |  |  |  |  Durante la auditoría se evidenció que la empresa cuenta con una Política LA/FT/FPADM, sin embargo, esta no se encuentra formalmente aprobada por la Junta Directiva o el máximo órgano social, pese a que el sistema en su conjunto sí cuenta con acta de aprobación.  | OBSERVACIÓN | Diseño y Aprobación  | El SAGRILAFT debe contar con políticas debidamente aprobadas por la Junta Directiva o el máximo órgano social, como parte integral del diseño y gobierno del sistema, conforme al Capítulo X de la Circular Básica Jurídica.  |  |  |  |  |  |  |
+  39 |  |  |  | Durante la auditoría se evidenció que la empresa cuenta con una matriz de riesgo LA/FT/FPADM, sin embargo, esta se encuentra pendiente de aprobación formal y de validación mediante reunión con los líderes de proceso, lo cual impacta la identificación, individualización y clasificación completa de los factores de riesgo conforme a la actividad económica y materialidad de la empresa.  | OBSERVACIÓN | Identificación del Riesgo | El SAGRILAFT exige la identificación, individualización, segmentación y clasificación de los factores de riesgo LA/FT/FPADM, debidamente aprobados y alineados con la realidad operativa de la empresa.  |  |  |  |  |  |  |
+  40 |  |  |  | Durante la auditoría se evidenció que la empresa ha definido metodologías para la medición o evaluación del Riesgo LA/FT/FPADM, sin embargo, estas se encuentran pendientes de aprobación formal, y la evaluación de los riesgos específicos identificados por factor de riesgo no se encuentra completamente consolidada y validada. | OBSERVACIÓN |  | El SAGRILAFT exige que la medición o evaluación del riesgo permita determinar la probabilidad de ocurrencia y el impacto, y que dicha metodología esté formalmente aprobada y aplicada de manera integral.  |  |  |  |  |  |  |
+  41 |  |  |  | Durante la auditoría se evidenció que la empresa cuenta con una matriz de riesgo LA/FT/FPADM y con metodologías para definir medidas razonables de control, sin embargo, los mecanismos de control definidos no se encuentran completamente formalizados ni documentados en una matriz de control que detalle su aplicación específica a cada factor de riesgo identificado.  | OBSERVACIÓN | Identificación del Riesgo LA/FT/FPADM | Durante la auditoría se evidenció que la empresa cuenta con una matriz de riesgo LA/FT/FPADM y con metodologías para definir medidas razonables de control, sin embargo, los mecanismos de control definidos no se encuentran completamente formalizados ni documentados en una matriz de control que detalle su aplicación específica a cada factor de riesgo identificado.  |  |  |  |  |  |  |
+  42 | SAGRILAFT | 2025-10-31 00:00:00 | ELIECER CARRASCAL (DIRECTOR DE CUMPLIMIENTO) | Durante la auditoría se evidenció que, aunque la organización cuenta con un plan de divulgación y capacitación del SAGRILAFT, no se ejecutó la capacitación anual correspondiente al año 2024, incumpliendo la periodicidad mínima establecida por la normativa aplicable.  | NO CONFORMIDAD | Divulgación y Capacitación | El SAGRILAFT debe garantizar capacitación periódica (mínimo anual) a empleados y demás partes interesadas.  |  |  |  | ESTHER MELLADO |  |  |
+  43 |  |  |  | Se evidenció que no se ha realizado la divulgación del Sistema SAGRILAFT a las partes interesadas, específicamente a clientes y proveedores, conforme a lo establecido en la normativa aplicable. Adicionalmente, la divulgación a accionistas únicamente se encuentra documentada para el año 2022, sin evidencia de actualizaciones posteriores.  | NO CONFORMIDAD |  | El SAGRILAFT debe ser divulgado de manera periódica a empleados, clientes, proveedores, accionistas y demás partes interesadas. |  |  |  |  |  |  |
+  44 |  |  |  | No se evidenció que la Junta Directiva o el máximo órgano social haya definido y aprobado criterios formales para la vinculación y aprobación de contrapartes clasificadas como PEP.  | NO CONFORMIDAD | Asignación de funciones  | Las contrapartes PEP requieren controles reforzados y aprobación del máximo órgano social.  |  |  |  |  |  |  |
+  45 |  |  |  | No se evidenció que el Representante Legal analice los resultados de la evaluación del riesgo LA/FT/FPADM ni establezca formalmente planes de acción derivados de dicha evaluación.  | NO CONFORMIDAD |  | El RL debe participar activamente en la gestión y tratamiento del riesgo.  |  |  |  |  |  |  |
+  46 |  |  |  | No se cuenta con actas de aprobación de las actualizaciones del SAGRILAFT, pese a que el Oficial de Cumplimiento promueve correctivos y ajustes al sistema.  | NO CONFORMIDAD |  | Las actualizaciones del sistema deben ser aprobadas por el órgano competente.  |  |  |  |  |  |  |
+  47 |  |  |  | No se evidenció que el Revisor Fiscal cuente con usuario y contraseña activos en la plataforma SIREL de la UIAF.  | NO CONFORMIDAD |  | El Revisor Fiscal debe cumplir con sus obligaciones de reporte ante la UIAF.  |  |  |  |  |  |  |
+  48 |  |  |  | Durante la auditoría se evidenció que la organización no cuenta con un proceso formal, periódico y documentado de monitoreo del riesgo LA/FT/FPADM, que permita la vigilancia del perfil de riesgo, el seguimiento comparativo del riesgo inherente y residual, la verificación de la efectividad de los controles, el cumplimiento de los niveles de aceptación del riesgo y la detección oportuna de operaciones inusuales y sospechosas. | NO CONFORMIDAD | Monitoreo del Riesgo LA/FT/FPADM | El SAGRILAFT debe contar con mecanismos de monitoreo continuo que permitan verificar la efectividad de los controles, el comportamiento del riesgo y la detección oportuna de eventos asociados al LA/FT/FPADM. |  |  |  |  |  |  |
+  49 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta aún con un presupuesto específico formalmente aprobado para el sostenimiento y operación del Sistema SAGRILAFT. No obstante, se constató que el Oficial de Cumplimiento ha gestionado la elaboración y solicitud de aprobación del presupuesto, el cual se encuentra pendiente de firma por parte del Representante Legal. | OBSERVACIÓN | Diseño y Aprobación  | El SAGRILAFT debe contar con los recursos financieros necesarios para su adecuada implementación y funcionamiento, debidamente definidos y aprobados por la administración.  |  |  |  |  |  |  |
+  50 |  |  |  | Durante la auditoría se evidenció que la empresa no cuenta con herramientas tecnológicas que permitan identificar de forma sistemática operaciones inusuales y generar alertas automáticas, realizándose actualmente la gestión de manera manual mediante comunicaciones por correo electrónico.  | NO CONFORMIDAD | Debida Diligencia | El SAGRILAFT debe contar con mecanismos y herramientas que faciliten la detección oportuna de operaciones inusuales y sospechosas.  |  |  |  |  |  |  |
+  51 |  |  |  | Durante la auditoría se evidenció que la organización no cuenta aún con un organigrama actualizado que refleje de manera clara la dependencia jerárquica directa del Oficial de Cumplimiento frente a la Junta Directiva o al máximo órgano social, lo cual dificulta la trazabilidad formal de dicha relación.  | OBSERVACIÓN | Asignación de funciones | El Oficial de Cumplimiento debe depender directamente de la Junta Directiva o el máximo órgano social, garantizando independencia y autonomía en el ejercicio de sus funciones.  |  |  |  |  |  |  |
+  52 |  |  |  | Durante la auditoría se evidenció que la organización cuenta con un plan de divulgación del SAGRILAFT y con registros de auditoría; sin embargo, dichos documentos no se encuentran completamente actualizados ni alineados con la periodicidad definida, y se identifican pendientes de evidencias correspondientes a algunos períodos evaluados.  | OBSERVACIÓN | Auditoría y Cumplimiento del SAGRILAFT  | El SAGRILAFT debe contar con mecanismos de auditoría y seguimiento que permitan verificar su adecuada implementación y mejora continua.  |  |  |  |  |  |  |
+  53 |  |  |  | Durante la auditoría se evidenció que no se cuenta con un organigrama actualizado que refleje de manera clara la dependencia jerárquica directa del Oficial de Cumplimiento frente a la Junta Directiva o al máximo órgano social, lo cual dificulta la trazabilidad formal de dicha relación.  | OBSERVACIÓN | Asignación de funciones | El Oficial de Cumplimiento debe depender directamente de la Junta Directiva o el máximo órgano social, garantizando independencia y autonomía en el ejercicio de sus funciones.  |  |  |  |  |  |  |
+  54 |  |  |  | Se evidenció que, si bien el Oficial de Cumplimiento presenta informes periódicos sobre el funcionamiento del SAGRILAFT, se encuentran pendientes las actas que documenten el análisis y discusión de dichos informes por parte de la Junta Directiva, correspondientes al año 2023.  | OBSERVACIÓN |  | El máximo órgano social debe analizar y dejar evidencia documental sobre los informes presentados por el Oficial de Cumplimiento.  |  |  |  |  |  |  |
+  55 |  |  |  | Durante la auditoría se evidenció que, si bien la empresa cuenta con una matriz de riesgo y ha identificado y segmentado los factores de riesgo LA/FT/FPADM, sin embargo no se encuentran incorporados los factores de riesgo asociados a Producto y Jurisdicción, lo cual limita la integralidad del proceso de identificación del riesgo.  | OBSERVACIÓN | Identificación del Riesgo LA/FT/FPADM | Durante la auditoría se evidenció que, si bien la empresa cuenta con una matriz de riesgo y ha identificado y segmentado los factores de riesgo LA/FT/FPADM, sin embargo no se encuentran incorporados los factores de riesgo asociados a Producto y Jurisdicción, lo cual limita la integralidad del proceso de identificación del riesgo.  |  |  |  |  |  |  |
+  56 |  |  |  | Se evidenció que la empresa cuenta con procesos de debida diligencia y su actualización periódica; sin embargo, no se realizó la actualización anual correspondiente al año 2023 para algunas contrapartes, pese a que existen actualizaciones previas y posteriores.  | OBSERVACIÓN | Debida Diligencia  | La debida diligencia debe actualizarse periódicamente, como mínimo de forma anual o cuando se presenten cambios relevantes. |  |  |  |  |  |  |
+  57 |  |  |  | Se evidenció que la base de datos utilizada para consolidar la información de debida diligencia de las contrapartes no incluye la totalidad de los datos mínimos exigidos, tales como domicilio y nombre de la persona de contacto, lo cual limita la integralidad del conocimiento de la contraparte.  | OBSERVACIÓN |  | La debida diligencia debe actualizarse periódicamente, como mínimo de forma anual o cuando se presenten cambios relevantes. |  |  |  |  |  |  |`;
+
+      // Parsear importText y agregar como nuevos hallazgos; usar la fecha de auditoría como fechaId
+      (function parseAndAppendImport() {
+        const lines = importText.split(/\r?\n/);
+        const dataLines = lines.filter(l => /^\s*\d+\s*\|/.test(l));
+          // Remove existing entries starting from H025 (index 24) so we replace them
+          if (hallazgos.length > 24) {
+            hallazgos.splice(24);
+          }
+          let nextIndex = hallazgos.length + 1;
+        dataLines.forEach(line => {
+          const cols = line.split('|').map(c => c.trim());
+            // cols: [N°, SUBPROCESO, FECHA DE AUDTORIA, AUDITOR LIDER, HALLAZGO, TIPO DE HALLAZGO, CRITERIO, DESCRIPCIÓN, ..., RESPONSABLE, ESTADO, FECHA DE CIERRE]
+            const fechaAud = cols[2] ? cols[2].split(' ')[0] : '';
+            const auditoriaName = cols[1] || '';
+            const descripcion = cols[4] || '';
+            const tipoHallazgo = cols[5] || '';
+            const responsable = cols[11] || '';
+            const estado = cols[12] || '';
+            const fechaCierre = cols[13] || '';
+            const effectiveAuditoria = (auditoriaName || 'SAGRILAFT').toString().trim();
+            // Omitir importados que pertenezcan a SAGRILAFT y sean OBSERVACIÓN
+            if (effectiveAuditoria.toUpperCase() === 'SAGRILAFT' && typeof tipoHallazgo === 'string' && tipoHallazgo.trim().toUpperCase().startsWith('OBSERV')) {
+              // skip this line
+              return;
+            }
+            const id = 'H' + String(nextIndex).padStart(3, '0');
+            nextIndex++;
+            hallazgos.push({ id, auditoria: effectiveAuditoria || 'SAGRILAFT', descripcion: descripcion || 'Sin descripción', tipo: tipoHallazgo || '', responsable: responsable || 'NERY SERGE SERGE', estado: estado || '', fechaId: fechaAud || '', fechaCierre: fechaCierre || '' });
+        });
+      })();
+
+      // Asignar responsable 'Esther Mellado' a H066..H081 si existen
+      (function assignEstherRange() {
+        for (let i = 66; i <= 81; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.responsable = 'ESTHER MELLADO';
+        }
+      })();
+
+      // Establecer responsable ESTHER MELLADO para H056..H063 si existen
+      (function setResponsableH056toH063() {
+        for (let i = 56; i <= 63; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.responsable = 'ESTHER MELLADO';
+        }
+      })();
+
+      // Establecer responsable ESTHER MELLADO para H064 si existe
+      (function setResponsableH064() {
+        const id = 'H064';
+        const h = hallazgos.find(item => item.id === id);
+        if (h) h.responsable = 'ESTHER MELLADO';
+      })();
+
+      // Establecer estado 'Abierto' para H064 si existe
+      (function setEstadoH064() {
+        const id = 'H064';
+        const h = hallazgos.find(item => item.id === id);
+        if (h) h.estado = 'Abierto';
+      })();
+
+      // Establecer fecha de identificación 2025-11-05 para H025..H036 si existen
+      (function setFechaRangeH025toH036() {
+        for (let i = 25; i <= 36; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.fechaId = '2025-11-05';
+        }
+      })();
+
+      // Establecer fecha de identificación 2025-11-28 para H037..H051 si existen
+      (function setFechaRangeH037toH051() {
+        for (let i = 37; i <= 51; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.fechaId = '2025-11-28';
+        }
+      })();
+
+      // Establecer fecha de identificación 2025-12-05 para H052..H065 si existen
+      (function setFechaRangeH052toH065() {
+        for (let i = 52; i <= 65; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.fechaId = '2025-12-05';
+        }
+      })();
+
+      // Establecer fecha de identificación 2025-10-31 para H066..H081 si existen
+      (function setFechaRangeH066toH081() {
+        for (let i = 66; i <= 81; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.fechaId = '2025-10-31';
+        }
+      })();
+
+      // Establecer estado 'Abierto' para H025..H063
+      (function setEstadoH025toH063() {
+        for (let i = 25; i <= 63; i++) {
+          const id = 'H' + String(i).padStart(3, '0');
+          const h = hallazgos.find(item => item.id === id);
+          if (h) h.estado = 'Abierto';
+        }
+      })();
+
+    // Calcular días abiertos (diasAbierto) para cada hallazgo
+    const MS_PER_DAY = 1000 * 60 * 60 * 24;
+    hallazgos.forEach(h => {
+      const fechaInicio = new Date(h.fechaId);
+      const fechaFin = (h.estado === "Cerrado" && h.fechaCierre) ? new Date(h.fechaCierre) : hoy;
+      const dias = Math.max(0, Math.floor((fechaFin - fechaInicio) / MS_PER_DAY));
+      h.diasAbierto = dias;
+    });
+
+    // Calcular KPIs
+    const total = hallazgos.length;
+    const cerrados = hallazgos.filter(h => h.estado === "Cerrado").length;
+    // Considerar como pendientes todos los que no están cerrados (Abierto y En Seguimiento)
+    const abiertos = hallazgos.filter(h => h.estado !== "Cerrado").length;
+    // KPI 'criticos' basado en días abiertos > 45
+    const criticos = hallazgos.filter(h => typeof h.diasAbierto === 'number' && h.diasAbierto > 45).length;
+
+    document.getElementById("totalHallazgos").textContent = total;
+    document.getElementById("hallazgosCerrados").textContent = cerrados;
+    document.getElementById("hallazgosAbiertos").textContent = abiertos;
+    document.getElementById("hallazgosCriticos").textContent = criticos;
+
+    // Gráfico Estado
+    new Chart(document.getElementById("chartEstado").getContext("2d"), {
+      type: "doughnut",
+      data: {
+        labels: ["Cerrados", "Abiertos"],
+        datasets: [{
+          data: [cerrados, abiertos],
+          backgroundColor: ["#10b981", "#ef4444"],
+          borderColor: ["#059669", "#dc2626"],
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              padding: 15,
+              font: { size: 12, weight: 500 },
+              usePointStyle: true
+            }
+          }
+        }
+      }
+    });
+
+    // Gráfico de severidad eliminado (variables y render removidas)
+
+    // Gráfico Responsables
+    const responsablesMap = {};
+    hallazgos.forEach(h => {
+      responsablesMap[h.responsable] = (responsablesMap[h.responsable] || 0) + 1;
+    });
+
+    new Chart(document.getElementById("chartResponsable").getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: Object.keys(responsablesMap),
+        datasets: [{
+          label: "Hallazgos",
+          data: Object.values(responsablesMap),
+          backgroundColor: "#2a5298",
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { labels: { font: { size: 12, weight: 500 } } }
+        }
+      }
+    });
+
+    // Gráfico Auditorías
+    const auditoriaMap = {};
+    hallazgos.forEach(h => {
+      auditoriaMap[h.auditoria] = (auditoriaMap[h.auditoria] || 0) + 1;
+    });
+
+    new Chart(document.getElementById("chartAuditoria").getContext("2d"), {
+      type: "bar",
+      data: {
+        labels: Object.keys(auditoriaMap),
+        datasets: [{
+          label: "Hallazgos",
+          data: Object.values(auditoriaMap),
+          backgroundColor: "#7c3aed",
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+          legend: { labels: { font: { size: 12, weight: 500 } } }
+        }
+      }
+    });
+
+    // Filtros
+    const filtroEstado = document.getElementById("filtroEstado");
+    const filtroAuditoria = document.getElementById("filtroAuditoria");
+    const filtroResponsable = document.getElementById("filtroResponsable");
+    const detalleTabla = document.getElementById("detalleTabla");
+
+    // Poblar auditorías
+    const auditoriasUnicas = [...new Set(hallazgos.map(h => h.auditoria))];
+    auditoriasUnicas.forEach(a => {
+      const option = document.createElement("option");
+      option.value = a;
+      option.textContent = a;
+      filtroAuditoria.appendChild(option);
+    });
+
+    // Poblar responsables
+    const responsablesUnicos = [...new Set(hallazgos.map(h => h.responsable))];
+    responsablesUnicos.forEach(r => {
+      const option = document.createElement("option");
+      option.value = r;
+      option.textContent = r;
+      filtroResponsable.appendChild(option);
+    });
+
+    function renderTabla() {
+      const estado = filtroEstado.value;
+      const auditoria = filtroAuditoria.value;
+      const responsable = filtroResponsable.value;
+
+      detalleTabla.innerHTML = "";
+
+      hallazgos
+        .filter(h => (!estado || h.estado === estado) && (!auditoria || h.auditoria === auditoria) && (!responsable || h.responsable === responsable))
+        .forEach(h => {
+          const fechaId = new Date(h.fechaId);
+          const fechaFinRender = (h.estado === "Cerrado" && h.fechaCierre) ? new Date(h.fechaCierre) : hoy;
+          const diasAbierto = Math.max(0, Math.floor((fechaFinRender - fechaId) / MS_PER_DAY));
+
+          const estadoClass = h.estado.toLowerCase().replace(/\s+/g, '-');
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${h.id}</strong></td>
+            <td>${h.auditoria}</td>
+            <td>${h.descripcion}</td>
+            <td>${h.responsable}</td>
+            <td><span class="status-badge status-${estadoClass}">${h.estado}</span></td>
+            <td>${h.fechaId}</td>
+            <td>${(h.estado === "Cerrado" && h.fechaCierre) ? h.fechaCierre : "-"}</td>
+            <td><strong>${diasAbierto}</strong></td>
+          `;
+          detalleTabla.appendChild(tr);
+        });
+    }
+
+    filtroEstado.addEventListener("change", renderTabla);
+    filtroAuditoria.addEventListener("change", renderTabla);
+    filtroResponsable.addEventListener("change", renderTabla);
+
+    renderTabla();
+  </script>
+</body>
+</html>
